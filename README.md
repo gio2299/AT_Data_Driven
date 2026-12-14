@@ -191,7 +191,7 @@ O resultado abaixo mostra uma versão resumida da resposta. O campo `resumo` é 
       "cartao": "Yellow Card"
     }
   ],
-  "resumo": "<texto gerado pelo LLM>"
+  "resumo": "A França venceu a Croácia pelo placar de 4 a 2 em um jogo cheio de emoções. A equipe francesa garantiu o triunfo com um gol contra de Mario Mandžukić aos 17 minutos, um pênalti convertido por Antoine Griezmann aos 37, além dos gols de Paul Pogba aos 58 e Kylian Mbappé Lottin aos 64, que teve assistência de Lucas Hernández Pi. Do lado croata, os destaques foram Ivan Perišić, que marcou aos 27 minutos com passe de Domagoj Vida, e Mario Mandžukić, que anotou a favor de sua seleção aos 68 minutos. A partida também registrou dois cartões amarelos: um para N'Golo Kanté aos 26 minutos do primeiro tempo e outro para Šime Vrsaljko aos 91 minutos da etapa final."
 }
 ```
 
@@ -234,7 +234,7 @@ Esse endpoint permite consultar as estatísticas de um jogador específico duran
     "desarmes": 2,
     "interceptacoes": 0
   },
-  "analise": "<texto gerado pelo LLM>"
+  "analise":
 }
 ```
 
@@ -267,7 +267,7 @@ Atualmente, existem três opções:
 {
   "match_id": 8658,
   "style": "humoristico",
-  "narracao": "<texto gerado pelo LLM>"
+  "narracao":
 }
 ```
 
