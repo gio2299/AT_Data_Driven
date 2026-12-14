@@ -1,4 +1,4 @@
-"""Configurações lidas do arquivo .env."""
+﻿"""ConfiguraÃ§Ãµes lidas do arquivo .env."""
 import os
 
 from dotenv import load_dotenv
@@ -15,7 +15,7 @@ def modelo() -> str:
 
 
 def timeout() -> float:
-    return float(os.getenv("LLM_TIMEOUT", "30"))
+    return float(os.getenv("LLM_TIMEOUT", "120"))
 
 
 def tentativas() -> int:
