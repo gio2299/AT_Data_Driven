@@ -3,6 +3,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from app.core.agent import criar_agente, perguntar
 from app.core.data import DataSourceError, get_raw_match_data
 from app.core.events import montar_fatos_partida
 from app.core.llm import (
@@ -42,6 +43,12 @@ def carregar_partida(match_id: int):
     """Baixa a partida uma vez e guarda em cache (fatos + tabela de jogadores)."""
     eventos = get_raw_match_data(match_id)["events"]
     return montar_fatos_partida(eventos), tabela_estatisticas(eventos)
+
+
+@st.cache_resource(show_spinner=False)
+def agente_da_partida(match_id: int):
+    """Cria o agente ReAct uma vez por partida e reaproveita nas perguntas."""
+    return criar_agente(get_raw_match_data(match_id)["events"])
 
 
 def gerar_com_llm(chave: str, funcao, *args):
@@ -91,8 +98,8 @@ tabela["nome"] = tabela["jogador"].map(limpar)
 time_a, time_b = fatos["times"]
 st.title(f"{time_a} {fatos['placar'][time_a]} x {fatos['placar'][time_b]} {time_b}")
 
-aba_resumo, aba_eventos, aba_jogador, aba_comparar = st.tabs(
-    [" Resumo e narração", "Eventos", "Jogador", "Comparar jogadores"]
+aba_resumo, aba_eventos, aba_jogador, aba_comparar, aba_agente = st.tabs(
+    ["Resumo e narração", "Eventos", "Jogador", "Comparar jogadores", "Agente"]
 )
 
 # Aba 1: resumo e narração (LLM)           
@@ -189,3 +196,40 @@ with aba_comparar:
             index=["Minutos", "Precisão de passes", *METRICAS.values()],
         ).astype(str)
         st.dataframe(lado_a_lado)
+
+
+# Aba 5: agente ReAct (LangChain)
+with aba_agente:
+    st.subheader("Pergunte sobre a partida")
+    st.caption("Exemplos: Quem deu mais passes na partida? · "
+               "Qual jogador teve mais finalizações no primeiro tempo? · Compare Griezmann e Modric")
+
+    if st.session_state.get("chat_partida") != match_id:  # trocou de partida: zera a conversa
+        st.session_state["chat"] = []
+        st.session_state["chat_partida"] = match_id
+    historico = st.session_state["chat"]
+
+    for msg in historico:
+        with st.chat_message(msg["papel"]):
+            st.markdown(msg["texto"])
+            if msg.get("passos"):
+                with st.expander("Ferramentas usadas pelo agente"):
+                    st.json(msg["passos"])
+
+    pergunta = st.chat_input("Digite sua pergunta sobre a partida")
+    if pergunta:
+        historico.append({"papel": "user", "texto": pergunta})
+        with st.chat_message("user"):
+            st.markdown(pergunta)
+        try:
+            with st.chat_message("assistant"):
+                with st.spinner("O agente está consultando os dados..."):
+                    resposta, passos = perguntar(agente_da_partida(match_id), pergunta)
+                st.markdown(resposta)
+                with st.expander("Ferramentas usadas pelo agente"):
+                    st.json(passos)
+            historico.append({"papel": "assistant", "texto": resposta, "passos": passos})
+        except LLMNaoConfiguradoError as erro:
+            st.error(f"LLM não configurado: {erro}")
+        except LLMFalhaError as erro:
+            st.error(f"O agente falhou: {erro}")
