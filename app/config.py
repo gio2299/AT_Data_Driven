@@ -19,4 +19,4 @@ def timeout() -> float:
 
 
 def tentativas() -> int:
-    return int(os.getenv("LLM_MAX_RETRIES", "2"))
+    return int(os.getenv("LLM_MAX_RETRIES", "3"))
