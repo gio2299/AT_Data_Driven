@@ -73,3 +73,36 @@ def extrair_cartoes(eventos: pd.DataFrame) -> list[dict]:
 def calcular_placar(gols: list[dict], times: list[str]) -> dict[str, int]:
     """Conta quantos gols cada time fez."""
     return {time: sum(1 for g in gols if g["time"] == time) for time in times}
+
+
+
+def estatisticas_times(eventos: pd.DataFrame) -> dict[str, dict]:
+    """Passes, chutes e xG de cada time."""
+    jogo = eventos[eventos["period"].isin(PERIODOS_DE_JOGO)]
+    resultado = {}
+    for time in listar_times(eventos):
+        do_time = jogo[jogo["team"] == time]
+        passes = do_time[do_time["type"] == "Pass"]
+        chutes = do_time[do_time["type"] == "Shot"]
+        passes_certos = int(passes["pass_outcome"].isna().sum())
+        resultado[time] = {
+            "passes": len(passes),
+            "precisao_passes_pct": round(100 * passes_certos / len(passes), 1) if len(passes) else 0.0,
+            "chutes": len(chutes),
+            "chutes_no_alvo": int(chutes["shot_outcome"].isin(["Goal", "Saved", "Saved to Post"]).sum()),
+            "xG": round(float(chutes["shot_statsbomb_xg"].sum()), 2),
+        }
+    return resultado
+
+
+def montar_fatos_partida(eventos: pd.DataFrame) -> dict:
+    """Reúne os fatos da partida em um único dicionário (é isso que o LLM vai receber)."""
+    times = listar_times(eventos)
+    gols = extrair_gols(eventos)
+    return {
+        "times": times,
+        "placar": calcular_placar(gols, times),
+        "gols": gols,
+        "cartoes": extrair_cartoes(eventos),
+        "estatisticas_times": estatisticas_times(eventos),
+    }
